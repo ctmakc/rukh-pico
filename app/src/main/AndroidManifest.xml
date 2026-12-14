@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- The battle screen is the RUKH web app (rukh.mmix.biz): rooms, video from the phone, music. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
         <application
         android:name=".platform.SpatialApplication"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -25,7 +28,7 @@
             <!-- Planar DefaultWindowContainer Configuration -->
 
             <!-- The unique name/id of a WindowContainer -->
-            <meta-data android:name="pico.spatial.windowcontainer.id" android:value="YourPlanarWindowContainer"/>
+            <meta-data android:name="pico.spatial.windowcontainer.id" android:value="RukhBattleScreen"/>
 
             <!-- Form/style of the WindowContainer
                 "0": Form.Automatic, a system default setting, set to Form.Planar currently (default)
@@ -39,7 +42,7 @@
             <!-- Default size of the WindowContainer
                  "[width]x[height]", uses dp as the unit unless specified otherwise
              -->
-            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="1080x640" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="1600x960" />
 
             <!-- Unit of default size for the WindowContainer
                  "dp" — uses density-independent pixels (default)
