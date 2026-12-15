@@ -55,6 +55,9 @@ jobs:
           cat "$(cygpath -u "$PICO_HOME")/avd/$AVD.avd/config.ini" | grep -iE "abi|sysdir|tag|device" | tee out/avd-config.txt || true
           ls "$(cygpath -u "$PICO_HOME")/6.3/emulator/system-images/system-images" | tee -a out/avd-config.txt || true
           EMU_DIR="$(cygpath -u "$PICO_HOME")/6.3/emulator"
+          # the bundle unpacks the image one level deeper than the AVD expects (kernel-ranchu "missing")
+          sed -i 's#^image.sysdir.0=.*#image.sysdir.0=system-images/system-images/#' "$(cygpath -u "$PICO_HOME")/avd/$AVD.avd/config.ini"
+          grep sysdir "$(cygpath -u "$PICO_HOME")/avd/$AVD.avd/config.ini" | tee -a out/avd-config.txt
           ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME\\avd" \
             "$EMU_DIR/emulator.exe" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -verbose > out/emulator-direct.log 2>&1 &
           EMU_PID=$!
