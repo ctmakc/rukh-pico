@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        render: [guest, swiftshader, mesa]
+        render: [swiftshader, swiftshader-nofeat, mesa]
     defaults:
       run:
         shell: bash -o pipefail {0}
@@ -66,19 +66,28 @@ jobs:
           SHOT='Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $i.Save($args[0])'
           echo "$SHOT" > shot.ps1
           NOFEAT="-GuestAngle,-GuestUsesAngle,-VulkanNativeSwapchain,-Vulkan"
+          # The PICO bundle ships without SwiftShader (lib64/gles_swiftshader) and without the Vulkan
+          # loader (lib64/vulkan/vulkan-1.dll). The runner's stock Android Emulator has both: copy the
+          # missing files in, never overwriting what PICO ships.
+          GOOGLE_LIB="$(cygpath -u "$ANDROID_HOME")/emulator/lib64"
+          ls "$GOOGLE_LIB/gles_swiftshader" "$GOOGLE_LIB/vulkan" 2>&1 | tee out/google-libs.txt
+          ls "$EMU_DIR/lib64" "$EMU_DIR/lib64/vulkan" "$EMU_DIR/lib64/gles_swiftshader" 2>&1 | tee out/pico-libs-before.txt
+          mkdir -p "$EMU_DIR/lib64/gles_swiftshader" "$EMU_DIR/lib64/vulkan"
+          cp -rn "$GOOGLE_LIB/gles_swiftshader/." "$EMU_DIR/lib64/gles_swiftshader/" || true
+          cp -rn "$GOOGLE_LIB/vulkan/." "$EMU_DIR/lib64/vulkan/" || true
+          ls "$EMU_DIR/lib64/vulkan" "$EMU_DIR/lib64/gles_swiftshader" 2>&1 | tee out/pico-libs-after.txt
           case "${{ matrix.render }}" in
-            guest)       GPU_ARGS="-gpu guest -feature $NOFEAT" ;;
-            swiftshader) GPU_ARGS="-gpu swiftshader_indirect -feature $NOFEAT" ;;
+            swiftshader)        GPU_ARGS="-gpu swiftshader_indirect" ;;
+            swiftshader-nofeat) GPU_ARGS="-gpu swiftshader_indirect -feature $NOFEAT" ;;
             mesa)
               # Mesa llvmpipe (OpenGL) and lavapipe (Vulkan) as the host renderer
               URL=$(curl -s https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest | grep -oE 'https://[^"]*release-msvc\.7z' | head -1)
               echo "mesa: $URL" | tee out/mesa.txt
               curl -sL "$URL" -o mesa.7z && 7z x -y -omesa mesa.7z > /dev/null
               ls mesa/x64 | tee -a out/mesa.txt
-              for d in "$EMU_DIR/qemu/windows-x86_64" "$EMU_DIR/lib64" "$EMU_DIR"; do cp mesa/x64/*.dll "$d/" 2>/dev/null || true; done
+              for d in "$EMU_DIR/qemu/windows-x86_64" "$EMU_DIR/lib64"; do cp -n mesa/x64/*.dll "$d/" 2>/dev/null || true; done
               export GALLIUM_DRIVER=llvmpipe
-              ICD=$(ls mesa/x64/*lvp*json 2>/dev/null | head -1)
-              [ -n "$ICD" ] && export VK_ICD_FILENAMES="$(cygpath -w "$PWD/$ICD")"
+              export VK_ICD_FILENAMES="$(cygpath -w "$PWD/mesa/x64/lvp_icd.x86_64.json")"
               GPU_ARGS="-gpu host" ;;
           esac
           echo "GPU_ARGS=$GPU_ARGS" | tee -a out/avd-config.txt
