@@ -56,8 +56,13 @@ jobs:
           ls "$(cygpath -u "$PICO_HOME")/6.3/emulator/system-images/system-images" | tee -a out/avd-config.txt || true
           EMU_DIR="$(cygpath -u "$PICO_HOME")/6.3/emulator"
           ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME\\avd" \
-            "$EMU_DIR/emulator.exe" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim > out/emulator-direct.log 2>&1 &
-          timeout 900 adb wait-for-device || { tail -40 out/emulator-direct.log; exit 1; }
+            "$EMU_DIR/emulator.exe" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim -no-window -gpu swiftshader_indirect -verbose > out/emulator-direct.log 2>&1 &
+          EMU_PID=$!
+          sleep 60
+          tasklist | grep -iE "emulator|qemu" | tee out/emulator-procs.txt || true
+          timeout 900 adb wait-for-device || {
+            tail -80 out/emulator-direct.log; tasklist | grep -iE "emulator|qemu" || echo "no emulator process";
+            ls "$TEMP/AndroidEmulator" 2>/dev/null | tee -a out/emulator-procs.txt; exit 1; }
           for i in $(seq 1 60); do
             [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
             sleep 10

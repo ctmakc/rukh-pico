@@ -16,7 +16,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters.add("arm64-v8a") }
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // x86_64 for the PICO Emulator
     }
 
     buildTypes {
