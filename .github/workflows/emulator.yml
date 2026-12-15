@@ -1,19 +1,19 @@
 name: emulator
 
 # Runs the debug APK on the official PICO Emulator and saves screenshots.
-# The PICO Emulator ships for Windows and macOS only, so this job uses a macOS Intel runner.
+# The PICO Emulator ships for Windows x64 and Apple Silicon macOS only, so this job uses a Windows runner.
 on:
   workflow_dispatch:
 
 jobs:
   pico-emulator:
-    runs-on: macos-15-intel
+    runs-on: windows-latest
     timeout-minutes: 90
     defaults:
       run:
         shell: bash -o pipefail {0}
     env:
-      PICO_HOME: /Users/runner/.pico
+      PICO_HOME: C:\Users\runneradmin\.pico
       AVD: rukh
       APP_ID: biz.mmix.rukh.pico
     steps:
@@ -37,8 +37,8 @@ jobs:
           pico-cli doctor --fix --format json | tee out/doctor.json || true
           pico-cli emulator doctor --format json | tee out/emulator-doctor.json || true
           pico-cli emulator setup | tee out/emulator-setup.txt || true
-          sysctl -n machdep.cpu.features | tr ' ' '\n' | grep -i vmx || echo "no VMX flag"
-          sysctl kern.hv_support || true
+          systeminfo | grep -iE "Hyper-V|Virtualization|VM Monitor" || true
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
       - name: Install emulator bundle and create AVD
         timeout-minutes: 30
         run: |
@@ -65,7 +65,6 @@ jobs:
         run: |
           pico-cli emulator status | tee out/emulator-status.txt || true
           pico-cli emulator log "$AVD" | tail -200 > out/emulator-log.txt || true
-          ls -la "$PICO_HOME" ~/.pico 2>&1 | tee out/pico-home.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
