@@ -56,7 +56,7 @@ jobs:
           ls "$(cygpath -u "$PICO_HOME")/6.3/emulator/system-images/system-images" | tee -a out/avd-config.txt || true
           EMU_DIR="$(cygpath -u "$PICO_HOME")/6.3/emulator"
           ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME\\avd" \
-            "$EMU_DIR/emulator.exe" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim -no-window -gpu swiftshader_indirect -verbose > out/emulator-direct.log 2>&1 &
+            "$EMU_DIR/emulator.exe" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -verbose > out/emulator-direct.log 2>&1 &
           EMU_PID=$!
           sleep 60
           tasklist | grep -iE "emulator|qemu" | tee out/emulator-procs.txt || true
