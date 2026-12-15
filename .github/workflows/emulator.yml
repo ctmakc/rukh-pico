@@ -9,7 +9,11 @@ jobs:
   pico-emulator:
     runs-on: macos-15-intel
     timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash -o pipefail {0}
     env:
+      PICO_HOME: /Users/runner/.pico
       AVD: rukh
       APP_ID: biz.mmix.rukh.pico
     steps:
@@ -28,20 +32,26 @@ jobs:
         run: npm install -g @picoxr/pico-cli@1.0.0
       - name: Environment check and fixes
         run: |
-          mkdir -p out
+          mkdir -p out "$PICO_HOME"
+          pico-cli setup --agent-tool claude-code --region us --yes --format json | tee out/setup.json || true
           pico-cli doctor --fix --format json | tee out/doctor.json || true
           pico-cli emulator doctor --format json | tee out/emulator-doctor.json || true
           pico-cli emulator setup | tee out/emulator-setup.txt || true
           sysctl -n machdep.cpu.features | tr ' ' '\n' | grep -i vmx || echo "no VMX flag"
           sysctl kern.hv_support || true
       - name: Install emulator bundle and create AVD
+        timeout-minutes: 30
         run: |
-          pico-cli emulator install -y --format json | tee out/emulator-install.json
+          pico-cli emulator install -y | tee out/emulator-install.txt
+          pico-cli emulator list | tee out/emulator-list.txt || true
           pico-cli emulator create --avd "$AVD" -y --format json | tee out/emulator-create.json
       - name: Start emulator
+        timeout-minutes: 20
         run: pico-cli emulator start --avd "$AVD" -y --format json | tee out/emulator-start.json
       - name: Install and launch RUKH
+        timeout-minutes: 15
         run: |
+          pico-cli device list | tee out/devices.txt || true
           pico-cli app install app/build/outputs/apk/debug/app-debug.apk --replace --grant-permissions --format json | tee out/app-install.json
           pico-cli app launch "$APP_ID" --format json | tee out/app-launch.json
           sleep 45
@@ -51,8 +61,11 @@ jobs:
           adb shell dumpsys activity activities | grep -iE "ResumedActivity|$APP_ID" | head -20 | tee out/activity.txt || true
           adb logcat -d -t 2000 | grep -iE "rukh|AndroidRuntime|FATAL" | tail -200 > out/logcat.txt || true
       - name: Emulator logs on failure
-        if: failure()
-        run: pico-cli emulator dump-logs || true
+        if: failure() || cancelled()
+        run: |
+          pico-cli emulator status | tee out/emulator-status.txt || true
+          pico-cli emulator log "$AVD" | tail -200 > out/emulator-log.txt || true
+          ls -la "$PICO_HOME" ~/.pico 2>&1 | tee out/pico-home.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
