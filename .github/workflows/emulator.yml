@@ -88,6 +88,12 @@ jobs:
             done
             cat "$EMU_DIR/lib64/vulkan/vk_swiftshader_icd.json" | tee -a out/pico-libs-after.txt
           }
+          # An elevated process (the runner is admin) ignores VK_ICD_FILENAMES, so the loader also
+          # needs the ICD in the registry.
+          reg_icd() {
+            local j; j="$(cygpath -w "$1")"
+            powershell -NoProfile -Command "New-Item -Path 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -Force | Out-Null; New-ItemProperty -Path 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers' -Name '$j' -PropertyType DWord -Value 0 -Force | Out-Null; Get-ItemProperty 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'" | tee -a out/vulkan-registry.txt
+          }
           case "${{ matrix.render }}" in
             swiftshader) ;;
             lvp-google) use_icd "$GOOGLE_LIB/vulkan/libvulkan_lvp.dll" ;;
@@ -97,6 +103,7 @@ jobs:
               curl -sL "$URL" -o mesa.7z && 7z x -y -omesa mesa.7z > /dev/null
               use_icd "$PWD/mesa/x64/vulkan_lvp.dll" ;;
           esac
+          reg_icd "$EMU_DIR/lib64/vulkan/vk_swiftshader_icd.json"
           GPU_ARGS="-gpu swiftshader_indirect"
           echo "GPU_ARGS=$GPU_ARGS" | tee -a out/avd-config.txt
           ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME\\avd" \
