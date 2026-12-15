@@ -58,9 +58,10 @@ jobs:
           ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME\\avd" \
             "$EMU_DIR/emulator.exe" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -verbose > out/emulator-direct.log 2>&1 &
           EMU_PID=$!
-          sleep 60
+          sleep 90
           tasklist | grep -iE "emulator|qemu" | tee out/emulator-procs.txt || true
-          timeout 900 adb wait-for-device || {
+          powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; \$i=New-Object System.Drawing.Bitmap \$b.Width,\$b.Height; \$g=[System.Drawing.Graphics]::FromImage(\$i); \$g.CopyFromScreen(\$b.Location,[System.Drawing.Point]::Empty,\$b.Size); \$i.Save('out\\desktop-1.png')" || true
+          timeout 480 adb wait-for-device || {
             tail -80 out/emulator-direct.log; tasklist | grep -iE "emulator|qemu" || echo "no emulator process";
             ls "$TEMP/AndroidEmulator" 2>/dev/null | tee -a out/emulator-procs.txt; exit 1; }
           for i in $(seq 1 60); do
