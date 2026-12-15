@@ -49,20 +49,22 @@ jobs:
       - name: Start emulator
         timeout-minutes: 25
         run: |
-          # pico-cli 1.0.0 records bundle 6.3.0 but installs 6.3.1, so pass the installed version;
-          # if the CLI still refuses, start the bundled emulator binary directly.
-          if ! pico-cli emulator start --avd "$AVD" --version 6.3.1 -y --format json | tee out/emulator-start.json; then
-            EMU_DIR="$(cygpath -u "$PICO_HOME")/6.3/emulator"
-            export ANDROID_AVD_HOME="$PICO_HOME\\avd"
+          # pico-cli 1.0.0 records bundle 6.3.0 but installs 6.3.1 and then refuses to start it,
+          # so start the bundled emulator binary directly. The AVD keeps its system image path
+          # relative to PICO_HOME, so PICO_HOME is the SDK root here.
+          cat "$(cygpath -u "$PICO_HOME")/avd/$AVD.avd/config.ini" | grep -iE "abi|sysdir|tag|device" | tee out/avd-config.txt || true
+          ls "$(cygpath -u "$PICO_HOME")/6.3/emulator/system-images/system-images" | tee -a out/avd-config.txt || true
+          EMU_DIR="$(cygpath -u "$PICO_HOME")/6.3/emulator"
+          ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME\\avd" \
             "$EMU_DIR/emulator.exe" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim > out/emulator-direct.log 2>&1 &
-            adb wait-for-device
-          fi
-          for i in $(seq 1 90); do
+          timeout 900 adb wait-for-device || { tail -40 out/emulator-direct.log; exit 1; }
+          for i in $(seq 1 60); do
             [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
             sleep 10
           done
           adb devices -l | tee out/adb-devices.txt
           adb shell getprop ro.product.model | tee -a out/adb-devices.txt
+          adb shell getprop ro.product.cpu.abilist | tee -a out/adb-devices.txt
       - name: Install and launch RUKH
         timeout-minutes: 15
         run: |
