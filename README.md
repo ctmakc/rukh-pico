@@ -90,7 +90,7 @@ Then: **New room** in the headset → open `rukh.mmix.biz/cam` on a phone, type 
 
 ## Status
 
-Built from the official template; the debug APK is built by GitHub Actions (Actions tab, workflow `build`). Running on the PICO Emulator is the next step and not yet verified; the WebView-in-window approach uses the standard Compose `AndroidView`, which is part of the PICO Spatial UI Compose runtime.
+Built from the official template; the debug APK is built by GitHub Actions (Actions tab, workflow `build`). On the PICO Emulator in GitHub Actions (Windows runner, no GPU), PICO OS boots and the APK installs, but the PICO shell needs a real GPU to start apps, so the app itself is not yet verified on the emulator. Details and the full recipe: [docs/EMULATOR-CI.md](docs/EMULATOR-CI.md). Next: run on a GPU machine or a headset.
 
 ## Sources
 
