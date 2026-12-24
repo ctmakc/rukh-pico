@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +33,8 @@ import com.pico.spatial.ui.design.Text
 @Composable
 fun ScorePanel(board: Scoreboard?) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        // Four lane cards can be taller than the side window, so the column scrolls.
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(text = stringResource(R.string.scoreboard), fontSize = 28.sp, fontWeight = FontWeight.Black)
