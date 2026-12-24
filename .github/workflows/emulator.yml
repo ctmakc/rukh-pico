@@ -5,9 +5,16 @@ name: emulator
 # Hosted runners have no GPU, so each matrix entry tries a different software renderer.
 on:
   workflow_dispatch:
+    inputs:
+      host:
+        description: runner family
+        type: choice
+        options: [mac, windows]
+        default: mac
 
 jobs:
   pico-emulator:
+    if: inputs.host == 'windows'
     runs-on: windows-latest
     timeout-minutes: 75
     strategy:
@@ -157,5 +164,91 @@ jobs:
         if: always()
         with:
           name: pico-emulator-${{ matrix.render }}
+          path: out/
+          if-no-files-found: warn
+
+  # Apple Silicon runners have a paravirtualized GPU (Metal), unlike the Windows ones.
+  pico-emulator-mac:
+    if: inputs.host == 'mac'
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash -o pipefail {0}
+    env:
+      AVD: rukh
+      APP_ID: biz.mmix.rukh.pico
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Debug APK
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: PICO CLI
+        run: npm install -g @picoxr/pico-cli@1.0.0
+      - name: Host check
+        run: |
+          mkdir -p out "$HOME/.pico"
+          echo "PICO_HOME=$HOME/.pico" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          { uname -m; sysctl kern.hv_support; system_profiler SPDisplaysDataType; df -h /; } 2>&1 | tee out/host.txt
+      - name: Install emulator bundle and create AVD
+        timeout-minutes: 30
+        run: |
+          pico-cli emulator install -y 2>&1 | tee out/emulator-install.txt
+          pico-cli emulator create --avd "$AVD" -y --format json 2>&1 | tee out/emulator-create.json
+      - name: Start emulator
+        timeout-minutes: 40
+        run: |
+          EMU="$(find "$PICO_HOME" -type f -name emulator -perm +111 -path '*emulator/emulator' | head -1)"
+          echo "EMU=$EMU" | tee -a out/host.txt
+          INI="$PICO_HOME/avd/$AVD.avd/config.ini"
+          grep -iE "abi|sysdir|tag|device" "$INI" | tee out/avd-config.txt
+          # same layout quirk as on Windows: the image may sit one folder deeper than the AVD expects
+          if [ -d "$(dirname "$EMU")/system-images/system-images" ]; then
+            sed -i '' 's#^image.sysdir.0=.*#image.sysdir.0=system-images/system-images/#' "$INI"
+          fi
+          ACCEL=""
+          [ "$(sysctl -n kern.hv_support)" = "1" ] || ACCEL="-accel off"
+          echo "ACCEL=$ACCEL" | tee -a out/avd-config.txt
+          ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME/avd" \
+            nohup "$EMU" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim -gpu host $ACCEL -verbose > out/emulator-direct.log 2>&1 &
+          sleep 60
+          pgrep -fl qemu | tee out/emulator-procs.txt || { tail -60 out/emulator-direct.log; exit 1; }
+          for i in $(seq 1 210); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+            pgrep -q qemu || { tail -60 out/emulator-direct.log; exit 1; }
+            sleep 10
+          done
+          adb devices -l | tee out/adb-devices.txt
+          screencapture -x out/desktop-boot.png || true
+          [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]
+      - name: Install and launch RUKH
+        timeout-minutes: 20
+        run: |
+          sleep 90
+          adb install -r -g app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee out/app-install-adb.txt
+          adb shell am start -W -n "$APP_ID/.platform.LaunchActivity" 2>&1 | tee out/app-launch-am.txt
+          for n in 1 2 3 4; do
+            sleep 45
+            echo "== shot $n" >> out/app-pid.txt
+            adb shell pidof "$APP_ID" >> out/app-pid.txt 2>&1 || echo "no pid" >> out/app-pid.txt
+            adb shell dumpsys activity activities 2>/dev/null | grep -E "ResumedActivity" >> out/app-pid.txt || true
+            adb exec-out screencap -p > "out/screen-app-$n.png" 2>/dev/null || true
+            screencapture -x "out/desktop-app-$n.png" || true
+          done
+          adb logcat -d -t 4000 > out/logcat-full.txt 2>&1 || true
+          # green only when the app is really in front
+          grep -q "ResumedActivity.*$APP_ID" out/app-pid.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pico-emulator-mac
           path: out/
           if-no-files-found: warn
