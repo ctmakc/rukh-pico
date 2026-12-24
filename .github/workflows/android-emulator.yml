@@ -52,6 +52,8 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell am instrument -w biz.mmix.rukh.pico.test/androidx.test.runner.AndroidJUnitRunner | tee out/instrument.txt
+          adb exec-out run-as biz.mmix.rukh.pico cat files/panel.png > out/panel.png || true
+          adb logcat -d > out/logcat-tests.txt
           grep -q "^OK (" out/instrument.txt
       - if: always()
         uses: actions/upload-artifact@v4

@@ -1,10 +1,13 @@
 package biz.mmix.rukh.pico
 
+import android.content.Intent
+import android.graphics.Bitmap
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import biz.mmix.rukh.pico.score.Scoreboard
 import biz.mmix.rukh.pico.web.createBattleWebView
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -45,5 +48,14 @@ class ScoreboardOnDeviceTest {
         assertNotNull("the page gives a scoreboard", shown)
         assertEquals("two demo dancers", 2, shown!!.lanes.count { !it.empty })
         assertTrue("every dancer has a name", shown.lanes.filter { !it.empty }.all { it.name.isNotBlank() })
+
+        // The same data drawn by the native panel. The screenshot lands in the app's files for the CI artifact.
+        val intent = Intent(context, ScorePanelPreviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val panel = instrumentation.startActivitySync(intent) as ScorePanelPreviewActivity
+        instrumentation.runOnMainSync { panel.board.value = shown }
+        Thread.sleep(3_000)
+        val shot = instrumentation.uiAutomation.takeScreenshot()
+        File(context.filesDir, "panel.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue("the panel stays on the screen", !panel.isFinishing && panel.hasWindowFocus())
     }
 }
