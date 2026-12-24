@@ -36,6 +36,7 @@ jobs:
           adb shell settings put global window_animation_scale 0
       - name: Start the app
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p out
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb logcat -c
@@ -45,9 +46,10 @@ jobs:
           adb shell pidof biz.mmix.rukh.pico | tee out/pid.txt || echo "process is gone"
           adb shell dumpsys activity activities | grep -E "ResumedActivity|biz.mmix" | head -20 | tee out/activities.txt
           adb logcat -d > out/logcat.txt
-          grep -n -E "FATAL|AndroidRuntime|UnsatisfiedLink|biz.mmix.rukh" out/logcat.txt | head -60
+          grep -n -E "FATAL|AndroidRuntime|UnsatisfiedLink|biz.mmix.rukh" out/logcat.txt | head -60 || true
       - name: Instrumented tests
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell am instrument -w biz.mmix.rukh.pico.test/androidx.test.runner.AndroidJUnitRunner | tee out/instrument.txt
           grep -q "^OK (" out/instrument.txt
