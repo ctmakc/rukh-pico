@@ -2,6 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Debug builds only: the scoreboard on stock Android, where the PICO window containers do not exist. -->
-        <activity android:name=".ScorePanelPreviewActivity" android:exported="false" android:theme="@style/Theme.RUKHTheme" />
+        <activity android:name=".ScorePanelPreviewActivity" android:exported="false" android:theme="@style/Theme.AppCompat.NoActionBar" />
     </application>
 </manifest>
