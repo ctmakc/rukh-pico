@@ -1,7 +1,8 @@
 name: android-emulator
 
-# The stock Android 15 emulator with KVM on a free hosted Linux runner. It is not PICO OS: it checks that the APK
-# installs, that the process survives the start, and that the scoreboard data path works in a real Android WebView.
+# The stock Android 15 emulator with KVM on a free hosted Linux runner. It is not PICO OS: the app's own start
+# activity crashes here (no android.view.ISpaceWindowAttributes), so the start is only recorded, not required.
+# Required: the APK installs, a live demo round reaches the scoreboard parser, and the native panel draws it.
 on:
   workflow_dispatch:
   push:

@@ -16,7 +16,8 @@ class ScorePanelPreviewActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(
             ComposeView(this).apply {
-                setBackgroundColor(Color.rgb(20, 21, 25))
+                // No PicoTheme here (it needs the headset), so the text falls back to black: keep the page light.
+                setBackgroundColor(Color.rgb(200, 203, 210))
                 setContent { ScorePanel(board.value) }
             }
         )

@@ -27,3 +27,15 @@ The PICO bundle installs and the AVD is created, but the emulator does not boot:
 - With `-qt-hide-window -feature -VulkanNativeSwapchain` it got past that and stopped at `HVF error: HV_UNSUPPORTED` / `failed to initialize HVF`: the runner is itself a virtual machine without nested virtualization. `-accel off` does not help, the arm64 emulator still passes `-enable-hvf` to QEMU.
 
 **Conclusion:** the PICO Emulator needs real GPU hardware: a Windows PC with a GPU or a Mac with Apple silicon. Hosted CI runners cannot show the app: the Windows ones have no GPU (the APK installs), the Apple silicon ones have no virtualization (the emulator does not boot). The next test is on a GPU machine or a headset.
+
+## Stock Android 15 emulator on Linux (`ubuntu-latest` with KVM, works since 24 Dec 2026)
+
+Workflow `android-emulator` (manual start, about 3 minutes, free for this public repository). It is ordinary Android, not PICO OS.
+
+Checked there:
+
+- the APK installs;
+- `ScoreboardOnDeviceTest` loads the live demo round `rukh.mmix.biz/screen?demo=2` in the WebView, runs `scoreboard.js`, and gets two dancers;
+- the native `ScorePanel` draws that data (`panel.png` in the artifact). It is shown by a debug-only activity without `PicoTheme`, so the text colours differ from the headset.
+
+Not checked there: the app's normal start. `LaunchActivity` crashes with `NoClassDefFoundError: android.view.ISpaceWindowAttributes`, a class that only PICO OS has. The spatial windows still need a GPU machine with the PICO Emulator or a headset.
