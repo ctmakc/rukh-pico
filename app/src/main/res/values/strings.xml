@@ -11,4 +11,8 @@
     <string name="sound_check">Sound check</string>
     <string name="mute">Mute</string>
     <string name="change_room">Change room</string>
+    <string name="scoreboard">Scoreboard</string>
+    <string name="scoreboard_waiting">Waiting for the battle screen…</string>
+    <string name="meter_on_beat">On beat</string>
+    <string name="meter_match">Match</string>
 </resources>
