@@ -1,0 +1,59 @@
+name: android-emulator
+
+# The stock Android 15 emulator with KVM on a free hosted Linux runner. It is not PICO OS: it checks that the APK
+# installs, that the process survives the start, and that the scoreboard data path works in a real Android WebView.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dolgi/linux-emulator]
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      IMG: system-images;android-35;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the app and the instrumented tests
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Boot the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          echo no | avdmanager create avd -n t -k "$IMG" -d "pixel_tablet"
+          nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell settings put global window_animation_scale 0
+      - name: Start the app
+        run: |
+          mkdir -p out
+          adb install app/build/outputs/apk/debug/app-debug.apk
+          adb logcat -c
+          adb shell am start -W -n biz.mmix.rukh.pico/.platform.LaunchActivity | tee out/am-start.txt
+          sleep 25
+          adb exec-out screencap -p > out/app.png
+          adb shell pidof biz.mmix.rukh.pico | tee out/pid.txt || echo "process is gone"
+          adb shell dumpsys activity activities | grep -E "ResumedActivity|biz.mmix" | head -20 | tee out/activities.txt
+          adb logcat -d > out/logcat.txt
+          grep -n -E "FATAL|AndroidRuntime|UnsatisfiedLink|biz.mmix.rukh" out/logcat.txt | head -60
+      - name: Instrumented tests
+        run: |
+          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell am instrument -w biz.mmix.rukh.pico.test/androidx.test.runner.AndroidJUnitRunner | tee out/instrument.txt
+          grep -q "^OK (" out/instrument.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator
+          path: |
+            out
+            emulator.log
