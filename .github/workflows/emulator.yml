@@ -218,7 +218,7 @@ jobs:
           [ "$(sysctl -n kern.hv_support)" = "1" ] || ACCEL="-accel off"
           echo "ACCEL=$ACCEL" | tee -a out/avd-config.txt
           ANDROID_SDK_ROOT="$PICO_HOME" ANDROID_HOME="$PICO_HOME" ANDROID_AVD_HOME="$PICO_HOME/avd" \
-            nohup "$EMU" -avd "$AVD" -no-snapshot -no-audio -no-boot-anim -gpu host $ACCEL -verbose > out/emulator-direct.log 2>&1 &
+            nohup "$EMU" -avd "$AVD" -no-window -no-snapshot -no-audio -no-boot-anim -gpu host $ACCEL -verbose > out/emulator-direct.log 2>&1 &
           sleep 60
           pgrep -fl qemu | tee out/emulator-procs.txt || { tail -60 out/emulator-direct.log; exit 1; }
           for i in $(seq 1 210); do
