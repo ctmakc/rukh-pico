@@ -1,6 +1,6 @@
 # Running the PICO Emulator in GitHub Actions
 
-We do not have a PICO headset or a Windows PC with a GPU at hand, so we tried to run the PICO Emulator on a GitHub-hosted Windows runner (`.github/workflows/emulator.yml`, manual run). This page records what works and where it stops, so others do not repeat the same steps.
+We do not have a PICO headset or a Windows PC with a GPU at hand, so we tried to run the PICO Emulator on GitHub-hosted Windows and Apple silicon runners (`.github/workflows/emulator.yml`, manual run). This page records what works and where it stops, so others do not repeat the same steps.
 
 ## What works
 
@@ -19,4 +19,11 @@ The PICO shell (system UI, world space, launcher) restarts in a loop, so the sys
 - SwiftShader Vulkan caps sampler objects at 16, and the PICO spatial runtime asks for 19.
 - lavapipe (Mesa) passes that check, but the runtime's shader compilation fails (`Could not compile material gaussianRender`, MaterialJIT).
 
-**Conclusion:** the PICO Emulator needs real GPU hardware: a Windows PC with a GPU or a Mac with Apple silicon. Hosted CI runners without a GPU can install the APK but cannot show the app. The next test is on a GPU machine or a headset.
+## Apple silicon runner (`macos-15`, tried 24 Dec 2026)
+
+The PICO bundle installs and the AVD is created, but the emulator does not boot:
+
+- With its window, and with `-no-window` (the bundle has no headless QEMU), it crashed on the paravirtualized GPU in gfxstream `DisplaySurfaceVk`.
+- With `-qt-hide-window -feature -VulkanNativeSwapchain` it got past that and stopped at `HVF error: HV_UNSUPPORTED` / `failed to initialize HVF`: the runner is itself a virtual machine without nested virtualization. `-accel off` does not help, the arm64 emulator still passes `-enable-hvf` to QEMU.
+
+**Conclusion:** the PICO Emulator needs real GPU hardware: a Windows PC with a GPU or a Mac with Apple silicon. Hosted CI runners cannot show the app: the Windows ones have no GPU (the APK installs), the Apple silicon ones have no virtualization (the emulator does not boot). The next test is on a GPU machine or a headset.

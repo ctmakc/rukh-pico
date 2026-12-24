@@ -15,10 +15,11 @@ Done so far:
 - Kotlin project created from the official PICO Spatial SDK **planar** template with PICO CLI (`pico-cli project create --sdk-type spatial --template planar`), Spatial SDK BOM 6.3.4.
 - Room picker window (PICO Spatial UI: `TextField`, `Button`, `PicoTheme`): type the 4-letter room code the phone uses, or open a new room. Look-alike letters are fixed the same way as on the site (O/0 → Q, I/1/L → J); the last room is remembered.
 - Battle screen panel: the RUKH TV page inside the planar window container (`RukhBattleScreen`, 1600×960 dp) through a WebView, with a native control row that sends the TV keys (start / next, end round, dance up / down, sound check, mute), since the headset has no keyboard.
+- Native scoreboard panel (PICO Spatial UI) in a second window (`Subwindow`) at the right of the battle screen: up to four dancers with points, beat judgement and the on-beat / match meters, read from the TV page in the WebView.
 - RUKH launcher icon and a layered 3D icon for the PICO launcher.
 - Unit tests for room codes; GitHub Actions builds the debug APK on every push.
 
-Planned (see *Roadmap*): native panels instead of the web page, several windows at once, hand input.
+Planned (see *Roadmap*): more native panels (reference dance, camera view), hand input.
 
 ## How it works
 
@@ -44,6 +45,7 @@ Code map:
 | `content/RukhApp.kt` | picker ↔ battle state, last room in SharedPreferences |
 | `content/JoinPage.kt` | room code entry |
 | `content/BattlePanel.kt` | control row + battle screen (`AndroidView` with a WebView) |
+| `content/ScorePanel.kt`, `score/Scoreboard.kt`, `assets/scoreboard.js` | native scoreboard window: the script reads the page's score lanes, Kotlin parses and draws them |
 | `web/BattleWebView.kt` | WebView settings, reads the room code shown by the page, sends TV keys |
 | `room/RoomCode.kt`, `room/RukhLinks.kt` | room code rules and site addresses (mirror the web app) |
 | `app/src/main/AndroidManifest.xml` | window container settings (`pico.spatial.windowcontainer.*`), INTERNET |
@@ -55,7 +57,7 @@ Requirements (from the official template and the PICO Spatial SDK setup guide): 
 ```bash
 git clone https://github.com/ctmakc/rukh-pico.git
 cd rukh-pico
-./gradlew testDebugUnitTest      # room code tests
+./gradlew testDebugUnitTest      # room code and scoreboard tests
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -82,15 +84,15 @@ Then: **New room** in the headset → open `rukh.mmix.biz/cam` on a phone, type 
 ## Roadmap for the hackathon
 
 1. Verify on the PICO Emulator and a headset: WebView in the spatial window, audio, WebRTC receive; tune window size and the control row.
-2. Native scoreboard panel: up to 4 dancers' scores and ON BEAT / EARLY / LATE as PICO Spatial UI, fed by the room's data channel instead of the web page.
-3. Several windows (official Spatial UI sample pattern: `Subwindow`, toolbar): the reference dance as its own panel next to you, the camera view with skeletons in front, the scoreboard at the side, placed so all fit the comfortable view.
+2. Scoreboard panel (built): feed it from the room's data channel instead of reading the web page.
+3. More windows next to the scoreboard (official Spatial UI sample pattern: `Subwindow`, toolbar): the reference dance as its own panel next to you, the camera view with skeletons in front, placed so all fit the comfortable view.
 4. Hand input: start a round and pick a dance with a pinch, so nobody holds a controller while dancing.
 5. Passthrough-first layout: panels placed around a cleared dance area, safety notice to keep the area free.
 6. Release APK attached to a GitHub release; demo video from the PICO Emulator.
 
 ## Status
 
-Built from the official template; the debug APK is built by GitHub Actions (Actions tab, workflow `build`). On the PICO Emulator in GitHub Actions (Windows runner, no GPU), PICO OS boots and the APK installs, but the PICO shell needs a real GPU to start apps, so the app itself is not yet verified on the emulator. Details and the full recipe: [docs/EMULATOR-CI.md](docs/EMULATOR-CI.md). Next: run on a GPU machine or a headset.
+Built from the official template; the debug APK is built by GitHub Actions (Actions tab, workflow `build`). On the PICO Emulator in GitHub Actions (Windows runner, no GPU), PICO OS boots and the APK installs, but the PICO shell needs a real GPU to start apps, so the app itself is not yet verified on the emulator. Apple silicon runners have no virtualization, so the emulator does not boot there. Details and the full recipe: [docs/EMULATOR-CI.md](docs/EMULATOR-CI.md). Next: run on a GPU machine or a headset.
 
 ## Sources
 

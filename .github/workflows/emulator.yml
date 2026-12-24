@@ -1,8 +1,9 @@
 name: emulator
 
 # Runs the debug APK on the official PICO Emulator and saves screenshots.
-# The PICO Emulator ships for Windows x64 and Apple Silicon macOS only, so this job uses a Windows runner.
-# Hosted runners have no GPU, so each matrix entry tries a different software renderer.
+# The PICO Emulator ships for Windows x64 and Apple Silicon macOS only. Hosted Windows runners have no GPU,
+# so each matrix entry tries a different software renderer. Hosted Macs have no virtualization (HVF), so the
+# mac job is only useful on real Apple Silicon. See docs/EMULATOR-CI.md.
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +11,7 @@ on:
         description: runner family
         type: choice
         options: [mac, windows]
-        default: mac
+        default: windows
 
 jobs:
   pico-emulator:
@@ -167,7 +168,7 @@ jobs:
           path: out/
           if-no-files-found: warn
 
-  # Apple Silicon runners have a paravirtualized GPU (Metal), unlike the Windows ones.
+  # Fails on hosted macos-15 (HV_UNSUPPORTED); kept for a self-hosted Apple Silicon Mac.
   pico-emulator-mac:
     if: inputs.host == 'mac'
     runs-on: macos-15
