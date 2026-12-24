@@ -5,8 +5,6 @@ name: android-emulator
 # Required: the APK installs, a live demo round reaches the scoreboard parser, and the native panel draws it.
 on:
   workflow_dispatch:
-  push:
-    branches: [dolgi/linux-emulator]
 
 jobs:
   run:
